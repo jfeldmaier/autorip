@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CDs digitalisieren
+Name[en]=Digitize CDs
+Comment=Status, Bibliothek und NAS-Synchronisation der CD-Digitalisierung
+Exec=sh -c "systemctl --user start autorip.service; sleep 1; xdg-open http://127.0.0.1:8765/"
+Icon=media-optical-audio
+Terminal=false
+Categories=AudioVideo;Audio;

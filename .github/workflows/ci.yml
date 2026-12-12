@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y libdiscid0 libdiscid-dev fonts-dejavu-core
+      - name: Python packages
+        run: pip install musicbrainzngs mutagen Pillow requests python-libdiscid ruff
+      - name: Lint
+        run: ruff check .
+      - name: Tests
+        run: python -m unittest discover -s tests -t . -v

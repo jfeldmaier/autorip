@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CD digitalisieren</title>
+<style>
+:root{--blue:#2b5797;--green:#2b9f3a;--red:#c0392b;--orange:#d68400;--bg:#f1f2f5;--card:#fff;--muted:#6b7280}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:var(--bg);color:#1f2328}
+header{background:var(--blue);color:#fff;display:flex;align-items:center;gap:6px;padding:0 16px;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header b{font-size:18px;margin-right:14px;padding:12px 0}
+nav a{color:#dfe7f5;text-decoration:none;padding:14px 12px;display:inline-block;border-bottom:3px solid transparent}
+nav a.on{color:#fff;border-color:#fff}
+#hdrsync{margin-left:auto;font-size:13px;opacity:.95}
+main{padding:18px;max-width:1300px;margin:0 auto}
+.card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 1px 3px #0002;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:19px}h3{margin:4px 0 8px;font-size:16px}
+.muted{color:var(--muted);font-size:13px}.warn{color:var(--orange);font-weight:600}.bad{color:var(--red);font-weight:600}.ok{color:var(--green);font-weight:600}
+button{padding:8px 14px;font-size:14px;border-radius:6px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.sec{background:#e5e7eb;color:#1f2328}button.red{background:var(--red)}button.green{background:var(--green)}
+button.big{font-size:18px;padding:13px;width:100%;margin-top:12px;background:var(--green)}
+input,select{width:100%;padding:7px;font-size:14px;border:1px solid #c4c8cf;border-radius:6px;background:#fff}
+input[type=checkbox]{width:auto}
+label{display:block;font-size:12px;color:var(--muted);margin-top:8px}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1}.row>button,.row>.shrink{flex:0 0 auto}
+.bar{height:14px;background:#e5e7eb;border-radius:7px;overflow:hidden;margin:8px 0}
+.bar>div{height:100%;background:var(--green);transition:width .4s}
+.bar.blue>div{background:var(--blue)}
+.stat{display:flex;gap:18px;align-items:center}
+.stat img{width:130px;height:130px;border-radius:8px;object-fit:cover;background:#ddd}
+pre.log{background:#111827;color:#d1d5db;padding:10px;border-radius:8px;font-size:12px;max-height:260px;overflow:auto;white-space:pre-wrap;margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;border-bottom:1px solid #e5e7eb;padding:6px}
+td{border-bottom:1px solid #eef0f3;padding:6px;vertical-align:middle}
+td img{width:54px;height:54px;border-radius:5px;object-fit:cover;display:block;background:#ddd}
+tr.click{cursor:pointer}tr.click:hover{background:#f6f8fb}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.b-ok{background:#e3f5e7;color:#1d7a32}.b-pend{background:#fff1dc;color:#9a5b00}.b-new{background:#e6eefb;color:var(--blue)}
+/* Editor */
+#ed{position:fixed;inset:0;background:#0007;z-index:20;display:none;overflow:auto;padding:20px}
+#ed .box{background:var(--bg);border-radius:12px;max-width:1300px;margin:0 auto;padding:16px}
+#ed .cols{display:grid;grid-template-columns:minmax(340px,1fr) 1.6fr;gap:16px}
+@media(max-width:900px){#ed .cols{grid-template-columns:1fr}}
+.trk{display:grid;grid-template-columns:28px 2fr 1fr;gap:4px;margin-bottom:3px;align-items:center}
+.trk span{font-size:12px;color:var(--muted);text-align:right;padding-right:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+.cv{cursor:pointer;border:4px solid transparent;border-radius:9px;padding:4px;background:#fff;font-size:11px;color:#555;overflow:hidden}
+.cv img{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:4px;background:#ddd}
+.cv b{color:var(--blue)}.cv.sel{border-color:var(--green);background:#e8f7eb}
+#drop{border:2px dashed #aab;border-radius:8px;padding:12px;text-align:center;color:#555;margin-top:12px;background:#fff}
+#drop.over{background:#eef3ff;border-color:var(--blue)}
+#pv{width:100%;max-width:380px;border-radius:8px;display:block;margin:8px auto;box-shadow:0 2px 8px #0003;background:#ddd;aspect-ratio:1}
+.banner{background:#fff4e0;border:1px solid #f0c27a;border-radius:8px;padding:10px;margin-bottom:12px}
+.sugg{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #c4c8cf;border-radius:8px;z-index:30;max-height:430px;overflow:auto;box-shadow:0 6px 18px #0003}
+.sitem{display:flex;gap:10px;padding:7px 9px;cursor:pointer;align-items:center;border-bottom:1px solid #f0f1f4}
+.sitem:hover,.sitem.act{background:#eef3ff}
+.sitem img{width:46px;height:46px;object-fit:cover;border-radius:4px;background:#e5e7eb;flex:0 0 auto}
+.sitem .src{font-size:11px;font-weight:600;color:var(--blue)}
+.searchbox{background:#eef3ff;border-radius:8px;padding:10px;margin-bottom:6px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;z-index:40;display:none}
+</style>
+</head>
+<body>
+<header>
+  <b>💿 CD digitalisieren</b>
+  <nav>
+    <a href="#status">Status</a><a href="#library">Bibliothek</a><a href="#history">Verlauf</a><a href="#sync">Synchronisation</a><a href="#settings">Einstellungen</a>
+  </nav>
+  <span id="hdrsync"></span>
+</header>
+<main>
+  <!-- STATUS -->
+  <section id="v-status">
+    <div class="card" id="drivecard"></div>
+    <div class="card"><h3>Zuletzt</h3><div id="lastjobs" class="muted">–</div></div>
+    <div class="card"><h3>Protokoll</h3><pre class="log" id="log"></pre></div>
+  </section>
+
+  <!-- BIBLIOTHEK -->
+  <section id="v-library" hidden>
+    <div class="card">
+      <div class="row"><h2 style="flex:0 0 auto;margin:0">Bibliothek</h2><input id="lfilter" placeholder="Suchen …" oninput="renderLib()"><span class="shrink muted" id="lcount"></span></div>
+      <p class="muted" id="lroot"></p>
+      <table><thead><tr><th></th><th>Album</th><th>CD</th><th>Titel</th><th>Überspielt</th><th>NAS</th><th></th></tr></thead><tbody id="ltable"></tbody></table>
+    </div>
+  </section>
+
+  <!-- VERLAUF -->
+  <section id="v-history" hidden>
+    <div class="card"><h2>Verlauf</h2>
+      <table><thead><tr><th>Wann</th><th>Aktion</th><th>Album</th><th>CD</th><th>Titel</th><th>Ordner</th></tr></thead><tbody id="htable"></tbody></table>
+    </div>
+  </section>
+
+  <!-- SYNC -->
+  <section id="v-sync" hidden>
+    <div class="card">
+      <h2>Synchronisation mit dem Netzlaufwerk</h2>
+      <div id="syncbox"></div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap">
+        <button class="green shrink" id="bsync" onclick="post('/api/sync/start').then(r=>{toast(r.queued?'Läuft schon – wird danach wiederholt':'Synchronisation gestartet');loadSync()})">⟳ Jetzt synchronisieren</button>
+        <button class="red shrink" id="bcancel" onclick="post('/api/sync/cancel')">■ Abbrechen</button>
+        <button class="sec shrink" id="bcheck" onclick="checkSync()">🔍 Prüfen (nichts übertragen)</button>
+        <button class="sec shrink" onclick="post('/api/sync/mount').then(r=>toast(r.ok?'Verbunden':'Nicht erreichbar'))">🔌 Netzlaufwerk verbinden</button>
+        <label class="shrink" style="margin:0 0 0 10px;font-size:14px;color:#1f2328"><input type="checkbox" id="autosync" onchange="saveCfg({auto_sync:this.checked})"> automatisch nach jeder CD/Änderung</label>
+      </div>
+    </div>
+    <div class="card"><h3>Ausstehend / geprüft</h3><div id="plan" class="muted">Noch nicht geprüft.</div></div>
+    <div class="card"><h3>Sync-Protokoll</h3><pre class="log" id="synclog"></pre></div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section id="v-settings" hidden>
+    <div class="card"><h2>Einstellungen</h2>
+      <div class="row"><div><label>Musikordner</label><input id="c_out"></div><div><label>CD-Laufwerk</label><input id="c_device"></div></div>
+      <div class="row"><div><label>Netzlaufwerk (Ziel der Synchronisation)</label><input id="c_nas_target" placeholder="smb://nas.local/freigabe/ordner/"></div></div>
+      <div class="row"><div><label>Zeitlimit pro Titel (× Titellänge, danach 2. Versuch, dann überspringen)</label><input id="c_track_timeout_factor" type="number" step="0.5" min="1"></div></div>
+      <div class="row"><div><label>Standard-Genre</label><input id="c_genre"></div><div><label>MP3-Qualität (lame-Optionen)</label><input id="c_lame"></div><div><label>Covergröße (Pixel)</label><input id="c_cover_size" type="number"></div></div>
+      <h3 style="margin-top:18px">Websuche für Cover</h3>
+      <p class="muted">Ohne Schlüssel öffnet sich die DuckDuckGo-Bildersuche im Browser. Mit einem kostenlosen
+        <a href="https://serper.dev" target="_blank">serper.dev</a>-Schlüssel (2.500 Suchen, keine Kreditkarte) erscheinen Google-Bilder-Treffer direkt in der Auswahl.</p>
+      <div class="row"><div><label>serper.dev API-Schlüssel</label><input id="c_serper_key" autocomplete="off"></div><div><label>Brave API-Schlüssel (optional)</label><input id="c_brave_key" autocomplete="off"></div></div>
+      <h3 style="margin-top:18px">Verhalten</h3>
+      <label><input type="checkbox" id="c_album_suffix"> Bei Mehrfach-CDs „(CD1)“ an den Albumnamen hängen (eigenes Album + Cover je CD)</label>
+      <label><input type="checkbox" id="c_auto_eject"> CD nach dem Rippen auswerfen</label>
+      <label><input type="checkbox" id="c_ask_always"> Immer nachfragen (nichts automatisch übernehmen)</label>
+      <label><input type="checkbox" id="c_open_browser"> Browser öffnen, wenn eine Auswahl nötig ist</label>
+      <label><input type="checkbox" id="c_auto_sync"> Nach jeder CD/Änderung automatisch synchronisieren</label>
+      <div class="row"><div><label>Web-Oberfläche erreichbar unter (Neustart nötig) – 0.0.0.0 = auch von Tablet/Handy im Heimnetz</label><input id="c_host"></div><div><label>Port</label><input id="c_port" type="number"></div></div>
+      <button class="green" style="margin-top:14px" onclick="saveSettings()">Speichern</button>
+    </div>
+  </section>
+</main>
+
+<!-- EDITOR (neue CD oder Album bearbeiten) -->
+<div id="ed"><div class="box">
+  <div class="row" style="margin-bottom:10px"><h2 id="edtitle" style="margin:0">Album</h2>
+    <button class="sec shrink" onclick="closeEd()">Schließen</button></div>
+  <div id="edwarn"></div>
+  <div class="cols">
+    <div class="card" style="margin:0">
+      <div class="searchbox">
+        <div style="position:relative"><label style="margin-top:0;color:#1f2328"><b>🔎 Album suchen</b> – Vorschlag anklicken übernimmt Titel, Jahr, CD-Nummer und Cover</label>
+          <input id="sq" placeholder="z. B. Conni Ponys im Schnee" autocomplete="off">
+          <div id="sugg" class="sugg" hidden></div></div>
+        <div id="mediabox" hidden><label>Welche CD der Box ist das?</label><select id="media"></select></div>
+        <div id="suggmsg" class="muted" style="margin-top:6px"></div>
+      </div>
+      <div id="relbox"><label>Treffer in MusicBrainz</label><select id="rel"></select></div>
+      <div id="recbox"><label>Gehört zu einer schon gerippten Box?</label><select id="recent"></select></div>
+      <label>Interpret</label><input id="f_artist">
+      <label>Album (ohne „CD1“)</label><input id="f_album">
+      <div class="row">
+        <div><label>Jahr</label><input id="f_year"></div><div><label>Genre</label><input id="f_genre"></div>
+        <div><label>CD Nr.</label><input id="f_disc" type="number" min="1"></div><div><label>von</label><input id="f_discs" type="number" min="1"></div>
+      </div>
+      <label>Titel <span style="float:right">Interpret (leer = wie oben)</span></label><div id="tracks"></div>
+      <label id="renbox"><input type="checkbox" id="f_rename" checked> Dateien und Ordner passend umbenennen</label>
+    </div>
+    <div class="card" style="margin:0">
+      <h3>Cover</h3>
+      <div class="row"><input id="q" placeholder="Suchbegriff"><button class="shrink" onclick="searchDb()">🔍 Datenbanken</button><button class="shrink" onclick="searchWeb()">🌐 Websuche</button></div>
+      <p id="cvmsg" class="muted"></p>
+      <div class="grid" id="covers"></div>
+      <div id="drop">Bild hierher ziehen (z.&nbsp;B. aus der Websuche), mit <b>Strg+V</b> einfügen, oder Datei:
+        <input type="file" id="file" accept="image/*" style="width:auto;border:0">
+        <div class="row" style="margin-top:8px"><input id="url" placeholder="oder Bild-Adresse einfügen: https://…"><button class="shrink" onclick="useUrl($('#url').value)">Übernehmen</button></div></div>
+      <h3 style="margin-top:14px">Vorschau</h3><img id="pv" alt="">
+      <p id="nosel" class="warn" hidden></p>
+      <button class="big" id="edsave" onclick="saveEd()">✔ Übernehmen</button>
+      <button class="red" id="edabort" style="width:100%;margin-top:8px" onclick="abortJob()">CD abbrechen &amp; auswerfen</button>
+    </div>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=t=>t?new Date(t*1000).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'–';
+const fmtB=b=>b>1e9?(b/1e9).toFixed(2)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' kB';
+async function get(u){const r=await fetch(u);const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Autorip':'1'},body:JSON.stringify(b||{})});const j=await r.json();if(j.error){toast('Fehler: '+j.error);throw new Error(j.error)}return j}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500)}
+
+/* ---------- Navigation ---------- */
+const views=['status','library','history','sync','settings'];
+function route(){const v=(location.hash||'#status').slice(1);const cur=views.includes(v)?v:'status';
+  views.forEach(x=>{$('#v-'+x).hidden=x!==cur;document.querySelector(`nav a[href="#${x}"]`).classList.toggle('on',x===cur)});
+  if(cur==='library')loadLib(); if(cur==='history')loadHist(); if(cur==='sync')loadSync(); if(cur==='settings')loadCfg();}
+window.onhashchange=route;
+
+/* ---------- Status ---------- */
+let ST=null, CFG={}, shownJob=null, dismissedJob=null;
+const STATES={detect:'Erkenne CD',rip:'Rippen',input:'Wartet auf Auswahl',write:'Schreibe Dateien',done:'Fertig',error:'Fehler',cancelled:'Abgebrochen'};
+async function poll(){
+  try{ST=await get('/api/status');renderStatus();}catch(e){$('#drivecard').innerHTML='<span class="bad">Dienst nicht erreichbar</span>'}
+  setTimeout(poll,1500);
+}
+function renderStatus(){
+  const d=ST.drive, j=d.job, s=ST.sync;
+  let h='';
+  if(j && !['done','error','cancelled'].includes(j.state)){
+    const p=j.progress, pct=Math.round(100*(p.ripped+p.encoded)/(2*p.total||1));
+    h=`<h2>${esc(j.title||'CD wird erkannt …')}</h2>
+      <div class="muted">${esc(STATES[j.state]||j.state)} · ${esc(j.message)} · ${j.ntracks} Titel · seit ${fmtT(j.started)}</div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div class="muted">Gelesen ${p.ripped}/${p.total} · kodiert ${p.encoded}/${p.total}</div>
+      ${p.note?`<p class="warn">${esc(p.note)}</p>`:''}
+      ${p.skipped.length?`<p class="warn">⚠ Nicht lesbar, wird ausgelassen: Titel ${p.skipped.join(', ')}</p>`:''}
+      ${j.duplicate?`<p class="warn">⚠ ${esc(j.duplicate)}</p>`:''}
+      ${j.needs_input?`<p><button class="green" onclick="openJob(true)">Album &amp; Cover auswählen</button></p>`:''}
+      <p><button class="red" onclick="abortJob()">Abbrechen &amp; auswerfen</button></p>`;
+    if(j.needs_input && shownJob!==j.id && dismissedJob!==j.id) openJob();
+  } else {
+    const nodata=d.state.startsWith('Keine Audio-CD');
+    h=`<h2>${nodata?'⚠️':'💿'} ${esc(d.state)}</h2>`;
+    if(nodata) h+=`<p><button onclick="post('/api/eject')">Auswerfen</button></p>`;
+    if(j) h+=`<p class="${j.state==='done'?'ok':'bad'}">${esc(j.message)}</p>`;
+    h+=`<p class="muted">Einfach die nächste CD einlegen – der Rest läuft automatisch.</p>`;
+  }
+  $('#drivecard').innerHTML=h;
+  $('#lastjobs').innerHTML=d.last_jobs.length?'<table>'+d.last_jobs.map(x=>`<tr><td>${fmtT(x.finished)}</td><td>${esc(x.title)}</td><td class="${x.state==='done'?'ok':'bad'}">${esc(x.message)}</td></tr>`).join('')+'</table>':'–';
+  const lg=$('#log'); const atBottom=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-5;
+  lg.textContent=ST.log.join('\n'); if(atBottom) lg.scrollTop=lg.scrollHeight;
+  // Kopfzeile Sync
+  let hs = s.status==='running' ? `⟳ NAS: ${s.files_done}/${s.files_total} Dateien` :
+           s.status==='error' ? '⚠ NAS: Fehler' : (s.mounted?'✓ NAS verbunden':'✗ NAS getrennt');
+  $('#hdrsync').textContent=hs;
+  if(!$('#v-sync').hidden) renderSync(s);
+}
+async function abortJob(){ if(!confirm('CD wirklich abbrechen und auswerfen?'))return; await post('/api/job/cancel'); closeEd(); }
+
+/* ---------- Editor ---------- */
+let E=null, sel=null;
+function showEd(t){$('#edtitle').textContent=t;$('#ed').style.display='block';document.body.style.overflow='hidden'}
+function closeEd(){ if(E&&E.mode==='job')dismissedJob=E.job.id; $('#ed').style.display='none';document.body.style.overflow='';E=null}
+async function openJob(force){
+  const r=await get('/api/job'); if(!r.job) return; const j=r.job;
+  shownJob=j.id; if(force) dismissedJob=null;
+  E={mode:'job',job:j,cands:j.candidates,cand:0};
+  $('#relbox').hidden=j.candidates.length<2; $('#rel').innerHTML='';
+  j.candidates.forEach((c,i)=>$('#rel').add(new Option(c.label,i)));
+  $('#rel').onchange=()=>fillCand($('#rel').value);
+  $('#recbox').hidden=!j.recent.length; $('#recent').innerHTML='';
+  $('#recent').add(new Option('– nein –',''));
+  j.recent.forEach((b,i)=>$('#recent').add(new Option(`${b.artist} – ${b.album} (CD ${b.discs_done.join(', ')} von ${b.discs} schon da)`,i)));
+  $('#recent').onchange=()=>useBox($('#recent').value);
+  $('#renbox').hidden=true; $('#edabort').hidden=false; resetSug();
+  $('#edwarn').innerHTML=j.duplicate?`<div class="banner">⚠ ${esc(j.duplicate)}<br>Trotzdem nochmal speichern? Sonst „CD abbrechen“.</div>`:'';
+  sel=null; fillCand(0); showCovers(j.covers);
+  $('#sq').value=$('#q').value;
+  if(!j.covers.length){ $('#cvmsg').innerHTML='<span class="warn">Keine Treffer in den Cover-Datenbanken.</span>'; searchWeb(true); }
+  if(j.recent_match!==null){$('#recent').value=j.recent_match;useBox(j.recent_match)}
+  showEd('Neue CD: Album und Cover auswählen');
+}
+function fillCand(i){
+  E.cand=+i; const c=E.cands[E.cand];
+  setForm({artist:c.artist,album:c.album,year:c.year,genre:E.job.genre,disc:c.disc,discs:c.discs,
+           tracks:c.tracks.map(t=>({title:t.title,artist:t.artist&&t.artist!==c.artist?t.artist:''}))});
+  if(c.cover) pick(c.cover);
+}
+function setForm(m){
+  for(const k of ['artist','album','year','genre','disc','discs']) $('#f_'+k).value=m[k]??'';
+  $('#tracks').innerHTML='';
+  m.tracks.forEach((t,i)=>{const d=document.createElement('div');d.className='trk';
+    d.innerHTML=`<span>${i+1}</span><input class="tt"><input class="ta" placeholder="">`;
+    d.querySelector('.tt').value=t.title; d.querySelector('.ta').value=t.artist||''; if(t.file) d.dataset.file=t.file;
+    $('#tracks').append(d)});
+  $('#q').value=((m.artist||'')+' '+(m.album||'')).trim();
+  ['#f_disc','#f_discs'].forEach(s=>$(s).oninput=preview);
+}
+function useBox(i){ if(i===''||i==null)return; const b=E.job.recent[i];
+  $('#f_artist').value=b.artist;$('#f_album').value=b.album;$('#f_year').value=b.year;$('#f_genre').value=b.genre||$('#f_genre').value;$('#f_discs').value=b.discs;
+  let n=1; while(b.discs_done.includes(n)) n++; $('#f_disc').value=n; if(+$('#f_discs').value<n)$('#f_discs').value=n;
+  addCover({src:'box:'+b.uuid,thumb:'/boxcover/'+b.uuid+'.jpg',source:'Box',label:'Cover der vorherigen CD'},true);
+}
+async function openAlbum(id){
+  const a=await get('/api/album?id='+encodeURIComponent(id));
+  E={mode:'album',album:a};
+  $('#relbox').hidden=true;$('#recbox').hidden=true;$('#renbox').hidden=false;$('#edabort').hidden=true;$('#edwarn').innerHTML='';resetSug();
+  sel=null; setForm(a); $('#cvmsg').textContent=''; $('#sq').value=((a.artist||'')+' '+(a.album||'')).trim();
+  showCovers([{src:'album:'+a.id,thumb:'/api/album/cover?size=300&original=1&id='+encodeURIComponent(a.id)+'&t='+Date.now(),source:'Aktuell',label:a.has_original?'Originalcover':'eingebettetes Cover'}]);
+  pick('album:'+a.id);
+  showEd('Album bearbeiten: '+a.folder);
+}
+function card(c){
+  const d=document.createElement('div');d.className='cv';d.dataset.src=c.src;if(c.keep)d.dataset.keep='1';
+  d.innerHTML='<img loading="lazy" referrerpolicy="no-referrer"><b></b> <span></span>';
+  d.querySelector('img').src=c.thumb||('/preview?size=300&src='+encodeURIComponent(c.src));
+  d.querySelector('img').onerror=function(){this.onerror=null;this.src='/preview?size=300&src='+encodeURIComponent(c.src)};
+  d.querySelector('b').textContent=c.source;d.querySelector('span').textContent=c.label||'';
+  d.onclick=()=>pick(c.src);return d;
+}
+function showCovers(list){$('#covers').innerHTML='';list.forEach(c=>$('#covers').append(card(c)));if(sel)mark()}
+function addCover(c,select){ if(![...document.querySelectorAll('.cv')].some(e=>e.dataset.src===c.src)) $('#covers').prepend(card(c)); if(select)pick(c.src)}
+function mark(){document.querySelectorAll('.cv').forEach(e=>e.classList.toggle('sel',e.dataset.src===sel))}
+function pick(src){sel=src;mark();preview()}
+function preview(){ if(!sel)return; $('#nosel').hidden=true;
+  $('#pv').src='/preview?src='+encodeURIComponent(sel)+'&disc='+($('#f_disc').value||1)+'&discs='+($('#f_discs').value||1)}
+$('#pv').onerror=()=>{if(!sel)return;$('#nosel').hidden=false;$('#nosel').textContent='Dieses Bild konnte nicht geladen werden – bitte ein anderes wählen.'};
+async function searchDb(){
+  $('#cvmsg').textContent='Suche in Cover-Datenbanken …';
+  const keep=[...document.querySelectorAll('.cv')].filter(e=>e.dataset.keep==='1'||/^(album:|box:|upload:)/.test(e.dataset.src));
+  const r=await get('/api/covers?q='+encodeURIComponent($('#q').value));
+  showCovers(r.covers); keep.reverse().forEach(e=>$('#covers').prepend(e)); mark();
+  if(r.covers.length) $('#cvmsg').textContent=r.covers.length+' Treffer';
+  else {$('#cvmsg').innerHTML='<span class="warn">Keine Treffer in den Datenbanken.</span>'; searchWeb(true)}
+}
+async function searchWeb(auto){
+  const q=$('#q').value;
+  if(CFG.web_key){
+    $('#cvmsg').textContent='Websuche …';
+    const r=await get('/api/covers?web=1&q='+encodeURIComponent(q));
+    if(r.covers.length){ r.covers.reverse().forEach(c=>addCover(c,false)); $('#cvmsg').textContent=r.covers.length+' Web-Treffer – bitte das passende anklicken'; return }
+  }
+  const u=(await get('/api/websearch_url?q='+encodeURIComponent(q))).url;
+  window.open(u,'_blank');
+  $('#cvmsg').innerHTML=(auto?'<span class="warn">Keine Treffer.</span> ':'')+'Die DuckDuckGo-Bildersuche wurde in einem neuen Tab geöffnet – Bild hierher ziehen, mit Strg+V einfügen oder die Bildadresse kopieren. '+
+    `<a href="${esc(u)}" target="_blank">Tab nicht aufgegangen?</a>`;
+}
+async function upload(blob){
+  const r=await fetch('/api/upload',{method:'POST',headers:{'X-Autorip':'1'},body:blob}).then(r=>r.json());
+  if(r.error){toast(r.error);return}
+  addCover({src:r.src,thumb:'/preview?size=300&src='+encodeURIComponent(r.src),source:'Eigenes Bild',label:''},true);
+}
+function useUrl(u){u=(u||'').trim();if(!u)return;
+  addCover({src:u,thumb:'/preview?size=300&src='+encodeURIComponent(u),source:'Web/URL',label:''},true);$('#url').value=''}
+const drop=$('#drop');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');const dt=e.dataTransfer;
+  if(dt.files.length)return upload(dt.files[0]);
+  const h=dt.getData('text/html');const m=h&&h.match(/<img[^>]+src="([^"]+)"/i);
+  useUrl((m&&m[1].replace(/&amp;/g,'&'))||dt.getData('text/uri-list').split('\n')[0]||dt.getData('text/plain'))};
+$('#file').onchange=e=>e.target.files[0]&&upload(e.target.files[0]);
+document.addEventListener('paste',e=>{ if(!E)return; const f=[...e.clipboardData.files][0]; if(f){e.preventDefault();upload(f);return}
+  const t=e.clipboardData.getData('text'); if(/^(https?:|data:image)/.test(t)&&document.activeElement.tagName!=='INPUT'){e.preventDefault();useUrl(t)}});
+function formData(){
+  return {artist:$('#f_artist').value.trim(),album:$('#f_album').value.trim(),year:$('#f_year').value.trim(),genre:$('#f_genre').value.trim(),
+    disc:+$('#f_disc').value||1,discs:+$('#f_discs').value||1,
+    tracks:[...document.querySelectorAll('#tracks .trk')].map(d=>({title:d.querySelector('.tt').value.trim(),artist:d.querySelector('.ta').value.trim(),file:d.dataset.file}))};
+}
+async function saveEd(){
+  const m=formData();
+  if(!m.artist||!m.album)return toast('Bitte Interpret und Album ausfüllen');
+  if(m.disc>m.discs)return toast('CD-Nummer ist größer als die Anzahl der CDs');
+  if(!sel)return toast('Bitte ein Cover anklicken');
+  if(E.ids) Object.assign(m,E.ids);
+  $('#edsave').disabled=true;
+  try{
+    if(E.mode==='job'){
+      m.candidate=E.cand;
+      await post('/api/job/submit',{job:E.job.id,meta:m,cover:sel});
+      toast('Übernommen – die CD wird fertig gerippt'); closeEd();
+    } else {
+      m.rename=$('#f_rename').checked;
+      const r=await post('/api/album/save',{id:E.album.id,data:{...m,cover:sel.startsWith('album:')?null:sel}});
+      toast('Gespeichert'); closeEd(); loadLib();
+    }
+  } finally {$('#edsave').disabled=false}
+}
+
+/* ---------- Album-Suche mit Vorschlägen ---------- */
+let sT=null,sSeq=0,SUG=[],sAct=-1,PICK=null;
+function resetSug(){SUG=[];PICK=null;$('#sq').value='';$('#sugg').hidden=true;$('#mediabox').hidden=true;$('#suggmsg').textContent='';if(E)E.ids=null}
+function hideSug(){$('#sugg').hidden=true}
+$('#sq').oninput=()=>{clearTimeout(sT);const q=$('#sq').value.trim();if(q.length<3){hideSug();return}sT=setTimeout(()=>runSug(q),300)};
+$('#sq').onfocus=()=>{if(SUG.length)$('#sugg').hidden=false; else if($('#sq').value.trim().length>=3) runSug($('#sq').value.trim())};
+$('#sq').onblur=()=>setTimeout(hideSug,200);
+$('#sq').onkeydown=e=>{
+  if(e.key==='Enter'&&(sAct<0||$('#sugg').hidden)){clearTimeout(sT);runSug($('#sq').value.trim());e.preventDefault();return}
+  if($('#sugg').hidden||!SUG.length)return;
+  if(e.key==='ArrowDown'){sAct=Math.min(SUG.length-1,sAct+1);renderSug();e.preventDefault()}
+  else if(e.key==='ArrowUp'){sAct=Math.max(0,sAct-1);renderSug();e.preventDefault()}
+  else if(e.key==='Enter'){pickSug(sAct);e.preventDefault()}
+  else if(e.key==='Escape')hideSug()};
+let sAbort=null,sRes={},sBusy={};
+async function runSug(q){
+  if(q.length<3)return; const my=++sSeq;
+  if(sAbort)sAbort.abort(); sAbort=new AbortController(); const sig=sAbort.signal;
+  sRes={mb:[],itunes:[]}; sBusy={mb:true,itunes:true}; SUG=[]; sAct=-1;
+  $('#sugg').hidden=false; renderSug();
+  for(const src of ['mb','itunes']){
+    fetch('/api/suggest?src='+src+'&q='+encodeURIComponent(q),{signal:sig}).then(r=>r.json()).then(r=>{
+      if(my!==sSeq||r.stale)return;
+      const sel=sAct>=0?SUG[sAct]:null;
+      sRes[src]=(r.results||[]).filter(x=>x.source===(src==='mb'?'MusicBrainz':'iTunes')); sBusy[src]=false; SUG=[...sRes.mb,...sRes.itunes];
+      sAct=sel?SUG.indexOf(sel):-1; renderSug();
+    }).catch(e=>{if(e.name==='AbortError'||my!==sSeq)return; sBusy[src]=false; renderSug()});
+  }
+}
+function renderSug(){
+  const n=document.querySelectorAll('#tracks .trk').length;
+  const busy=Object.entries(sBusy).filter(([k,v])=>v).map(([k])=>k==='mb'?'MusicBrainz':'iTunes');
+  const wait=busy.length?`<div class="muted" style="padding:9px">Suche bei ${busy.join(' und ')} …</div>`:'';
+  if(!SUG.length){$('#sugg').innerHTML=wait||'<div class="muted" style="padding:9px">Keine Vorschläge – anders formulieren?</div>';return}
+  $('#sugg').innerHTML=SUG.map((s,i)=>{const fit=s.tracks===n;
+    return `<div class="sitem ${i===sAct?'act':''}" data-i="${i}"><img src="${esc(s.thumb)}" onerror="this.style.visibility='hidden'">
+    <div><b>${esc(s.artist)}</b> – ${esc(s.album)}<div class="muted"><span class="src">${esc(s.source)}</span> · ${[s.year,s.discs>1?s.discs+' CDs':'',s.tracks?(s.tracks+' Titel'+(fit?' ✓':'')):'',s.extra].filter(Boolean).map(esc).join(' · ')}</div></div></div>`}).join('')+wait;
+  document.querySelectorAll('.sitem').forEach(e=>e.onmousedown=ev=>{ev.preventDefault();pickSug(+e.dataset.i)});
+  const a=document.querySelector('.sitem.act'); if(a)a.scrollIntoView({block:'nearest'});
+}
+async function pickSug(i,disc){
+  const s=i>=0?SUG[i]:PICK.s; hideSug(); $('#suggmsg').textContent='Lade Titelliste …';
+  const n=document.querySelectorAll('#tracks .trk').length;
+  try{
+    const d=await get(`/api/suggest/detail?source=${encodeURIComponent(s.source)}&id=${encodeURIComponent(s.id)}&n=${n}`+(disc?`&disc=${disc}`:''));
+    PICK={s,d}; applyMeta(d,n);
+  }catch(e){$('#suggmsg').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+}
+function applyMeta(d,n){
+  $('#f_artist').value=d.artist;$('#f_album').value=d.album;if(d.year)$('#f_year').value=d.year;
+  $('#f_disc').value=d.disc;$('#f_discs').value=d.discs;
+  const rows=[...document.querySelectorAll('#tracks .trk')];
+  rows.forEach((r,i)=>{const t=d.tracks[i];if(t){r.querySelector('.tt').value=t.title;r.querySelector('.ta').value=t.artist&&t.artist!==d.artist?t.artist:''}});
+  E.ids={release_id:d.release_id||null,release_group_id:d.release_group_id||null};
+  if(d.media&&d.media.length>1){$('#mediabox').hidden=false;$('#media').innerHTML='';
+    d.media.forEach(m=>$('#media').add(new Option(`CD ${m.position} (${m.tracks} Titel)${m.tracks===n?' ✓ passt':''}`,m.position)));
+    $('#media').value=d.disc;$('#media').onchange=()=>pickSug(-1,+$('#media').value)} else $('#mediabox').hidden=true;
+  $('#suggmsg').innerHTML=d.tracks.length===n?`<span class="ok">✓ Übernommen: ${n} Titel</span> – bitte kurz prüfen und unten speichern.`:
+    `<span class="warn">⚠ Titelanzahl passt nicht: Vorschlag hat ${d.tracks.length}, hier sind es ${n}.</span> Es wurden nur die ersten ${Math.min(n,d.tracks.length)} Titel übernommen – bitte prüfen${d.media&&d.media.length>1?' oder oben eine andere CD wählen':''}.`;
+  $('#q').value=(d.artist+' '+d.album).trim();
+  d.covers.forEach(c=>addCover(c,false)); if(d.covers.length)pick(d.covers[0].src);
+  searchDb().then(()=>{if(d.covers.length)pick(d.covers[0].src)});
+}
+/* Live-Cover-Suche beim Tippen */
+let qT=null;
+$('#q').oninput=()=>{clearTimeout(qT);const q=$('#q').value.trim();if(q.length>=3)qT=setTimeout(searchDb,700)};
+$('#q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(qT);searchDb();e.preventDefault()}};
+
+/* ---------- Bibliothek ---------- */
+let LIB=[];
+let NEVER=false;
+async function loadLib(){const r=await get('/api/library');LIB=r.albums;NEVER=r.never_synced;$('#lroot').textContent='Ordner: '+r.root;renderLib()}
+function renderLib(){
+  const f=$('#lfilter').value.toLowerCase();
+  const list=LIB.filter(a=>!f||(a.id+' '+a.artist+' '+a.album).toLowerCase().includes(f))
+    .sort((a,b)=>(b.ripped||0)-(a.ripped||0)||a.id.localeCompare(b.id,'de'));
+  $('#lcount').textContent=list.length+' Alben';
+  $('#ltable').innerHTML=list.map(a=>`<tr class="click" data-id="${esc(a.id)}">
+    <td><img loading="lazy" src="/api/album/cover?size=120&v=${a.mtime}&id=${encodeURIComponent(a.id)}"></td>
+    <td><b>${esc(a.artist)}</b><br>${esc(a.album)}<div class="muted">${esc(a.id)}</div></td>
+    <td>${a.discs>1?a.disc+'/'+a.discs:'–'}</td><td>${a.tracks_n}</td>
+    <td>${a.ripped?fmtT(a.ripped):'<span class="muted">vorhanden seit '+fmtT(a.mtime)+'</span>'}</td>
+    <td>${NEVER?'<span class="muted" title="Erst nach der ersten Synchronisation bekannt">noch nicht abgeglichen</span>':a.sync_pending?'<span class="badge b-pend">ausstehend</span>':'<span class="badge b-ok">✓</span>'}</td>
+    <td><button class="sec">Bearbeiten</button></td></tr>`).join('');
+  document.querySelectorAll('#ltable tr').forEach(tr=>tr.onclick=()=>openAlbum(tr.dataset.id));
+}
+
+/* ---------- Verlauf ---------- */
+async function loadHist(){
+  const r=await get('/api/history');
+  $('#htable').innerHTML=r.history.map(h=>`<tr><td>${fmtT(h.time)}</td>
+    <td>${h.action==='rip'?'<span class="badge b-new">überspielt</span>':'<span class="badge b-pend">bearbeitet</span>'}</td>
+    <td><b>${esc(h.artist)}</b> – ${esc(h.album)}</td><td>${h.discs>1?h.disc+'/'+h.discs:'–'}</td><td>${h.tracks??''}${h.skipped&&h.skipped.length?' <span class="warn" title="nicht lesbar">⚠ ohne '+h.skipped.join(', ')+'</span>':''}</td>
+    <td class="muted">${esc(h.path)}${h.old_path&&h.old_path!==h.path?'<br>vorher: '+esc(h.old_path):''}</td></tr>`).join('')||'<tr><td colspan=6 class="muted">Noch keine Einträge</td></tr>';
+}
+
+/* ---------- Sync ---------- */
+async function loadSync(){const s=await get('/api/sync');renderSync(s);await loadCfg(true)}
+function renderSync(s){
+  const pct=s.bytes_total?Math.round(100*s.bytes_done/s.bytes_total):(s.status==='running'?0:100);
+  $('#syncbox').innerHTML=`
+    <div class="row"><div><b>Ziel:</b> ${esc(s.target)}<br>
+      ${s.mounted?'<span class="ok">✓ verbunden</span>':'<span class="bad">✗ nicht verbunden</span>'} ·
+      Status: <b class="${s.status==='error'?'bad':''}">${s.status==='running'?'läuft':s.status==='error'?'Fehler':'bereit'}</b> – ${esc(s.message)}</div></div>
+    ${s.status==='running'?`<div class="bar blue"><div style="width:${pct}%"></div></div>
+      <div class="muted">${s.files_done}/${s.files_total} Dateien · ${fmtB(s.bytes_done)} von ${fmtB(s.bytes_total)}<br>${esc(s.current)}</div>`:''}
+    <p class="muted">Letzter Lauf: ${fmtT(s.last_run)} – ${esc(s.last_result||'–')} · Letzter erfolgreicher: ${fmtT(s.last_ok)}</p>
+    ${s.first_sync_needed?'<p class="warn">Die erste Synchronisation bitte von Hand starten (am besten vorher „Prüfen“). Danach läuft sie automatisch.</p>':''}
+    <p class="muted">Es wird nur vom PC zum NAS übertragen. Gelöscht werden auf dem NAS nur Dateien, die dieses Programm selbst dorthin kopiert hat (z.&nbsp;B. nach dem Umbenennen eines Albums). Andere Ordner auf dem NAS bleiben unangetastet.</p>`;
+  $('#bsync').disabled=s.status==='running'; $('#bcancel').disabled=s.status!=='running';
+  if(s.plan) renderPlan(s.plan);
+  if(s.log) $('#synclog').textContent=s.log.join('\n');
+}
+function renderPlan(p){
+  if(!p.albums.length){$('#plan').innerHTML='<span class="ok">✓ Alles synchron.</span> <span class="muted">Stand: '+fmtT(p.time)+'</span>';return}
+  $('#plan').innerHTML=`<p>${p.copy} Dateien (${fmtB(p.bytes)}) zu übertragen, ${p.delete} auf dem NAS zu entfernen${p.adopt?', '+p.adopt+' schon vorhanden':''}. <span class="muted">Stand: ${fmtT(p.time)}</span></p>
+    <table><tr><th>Ordner</th><th>neu</th><th>aktualisieren</th><th>entfernen</th><th>Größe</th></tr>`+
+    p.albums.map(a=>`<tr><td>${esc(a.album)}</td><td>${a.new||''}</td><td>${a.update||''}</td><td>${a.delete||''}</td><td>${fmtB(a.bytes)}</td></tr>`).join('')+'</table>';
+}
+async function checkSync(){ $('#bcheck').disabled=true; $('#plan').textContent='Prüfe … (vergleicht alle Dateien mit dem NAS, kann eine Minute dauern)';
+  try{ const p=await post('/api/sync/check'); renderPlan(p) } catch(e){ $('#plan').innerHTML='<span class="bad">'+esc(e.message)+'</span>' } finally { $('#bcheck').disabled=false } }
+
+/* ---------- Einstellungen ---------- */
+const CF=['track_timeout_factor','out','device','nas_target','genre','lame','cover_size','serper_key','brave_key','host','port'];
+const CB=['album_suffix','auto_eject','ask_always','open_browser','auto_sync'];
+async function loadCfg(quiet){CFG=await get('/api/config'); $('#autosync').checked=CFG.auto_sync;
+  if(quiet)return; CF.forEach(k=>$('#c_'+k).value=CFG[k]??''); CB.forEach(k=>$('#c_'+k).checked=!!CFG[k])}
+async function saveCfg(o){await post('/api/config',o);await loadCfg(true);toast('Gespeichert')}
+async function saveSettings(){const o={};CF.forEach(k=>o[k]=$('#c_'+k).value.trim());CB.forEach(k=>o[k]=$('#c_'+k).checked);await saveCfg(o)}
+
+loadCfg(true); route(); poll();
+</script>
+</body>
+</html>

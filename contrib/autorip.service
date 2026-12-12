@@ -1,0 +1,16 @@
+# systemd-Benutzerdienst. install.sh kopiert diese Datei nach ~/.config/systemd/user/
+# und ersetzt @PYTHON@ und @APPDIR@.
+[Unit]
+Description=autorip – Audio-CDs digitalisieren (Web-Oberfläche http://127.0.0.1:8765/)
+After=graphical-session.target network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@APPDIR@
+ExecStart=@PYTHON@ -m autorip
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

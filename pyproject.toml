@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autorip"
+dynamic = ["version"]
+description = "Digitize audio CDs automatically: MP3 with ID3 tags and cover art (with CD-number badges for multi-disc sets), web UI, library editor and NAS sync"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "jfeldmaier" }]
+requires-python = ">=3.10"
+dependencies = [
+    "musicbrainzngs>=0.7",
+    "mutagen>=1.45",
+    "Pillow>=9.0",
+    "python-libdiscid>=2.0",
+    "requests>=2.25",
+]
+keywords = ["cd", "ripper", "mp3", "id3", "musicbrainz", "cover-art", "audiobook", "nas"]
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: CD Audio :: CD Ripping",
+    "Natural Language :: German",
+]
+
+[project.urls]
+Homepage = "https://github.com/jfeldmaier/autorip"
+Issues = "https://github.com/jfeldmaier/autorip/issues"
+
+[project.scripts]
+autorip = "autorip.__main__:main"
+
+[tool.setuptools]
+packages = ["autorip", "autorip.ui"]
+
+[tool.setuptools.dynamic]
+version = { attr = "autorip.__version__" }
+
+[tool.setuptools.package-data]
+"autorip.ui" = ["*.html"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E731", "B904", "UP015"]
